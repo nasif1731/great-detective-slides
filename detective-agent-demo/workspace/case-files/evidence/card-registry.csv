@@ -1,0 +1,5 @@
+card_id,issued_to,role,valid_after_hours
+A-01,Mr. Tariq,Lab attendant,yes
+S-02,Sana,Student lab assistant,yes
+V-07,Hamza,Event volunteer (temporary),yes
+V-08,Unissued,Spare volunteer card,no

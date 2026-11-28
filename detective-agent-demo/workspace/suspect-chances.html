@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case LGU-001 — Suspect Likelihood &amp; Evidence Dossier</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --red: #f85149;
+      --red-soft: rgba(248, 81, 73, 0.14);
+      --amber: #d29922;
+      --amber-soft: rgba(210, 153, 34, 0.14);
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.14);
+      --blue: #58a6ff;
+      --blue-soft: rgba(88, 166, 255, 0.14);
+      --gold: #f2cc60;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #18202c 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 60px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #161b22 0%, #12171e 100%);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .case-tag {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(242, 204, 96, 0.12);
+      border: 1px solid rgba(242, 204, 96, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .window-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: right;
+      min-width: 240px;
+    }
+
+    .window-pill .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .window-pill .value {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin: 28px 0 12px;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      color: var(--text);
+      border-color: #4b5563;
+    }
+
+    .filter-btn.active {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: rgba(88, 166, 255, 0.5);
+    }
+
+    /* Probability overview bars */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 80px;
+      align-items: center;
+      gap: 14px;
+      margin: 12px 0;
+    }
+
+    .bar-name {
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bar-role {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+
+    .bar-pct {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+    }
+
+    /* Suspect cards grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #4b5563;
+    }
+
+    .card.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.4);
+    }
+
+    .card.implicated-card {
+      border-color: rgba(248, 81, 73, 0.45);
+      background: linear-gradient(180deg, rgba(248, 81, 73, 0.06) 0%, var(--surface) 45%);
+    }
+
+    .card.implicated-card.selected {
+      border-color: var(--red);
+      box-shadow: 0 0 0 1px rgba(248, 81, 73, 0.5);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .suspect-name {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .suspect-role {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge.implicated {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid rgba(248, 81, 73, 0.4);
+    }
+
+    .badge.cleared {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+    }
+
+    .badge.witness {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-summary {
+      margin: 0;
+      font-size: 13.5px;
+      color: #c9d1d9;
+    }
+
+    .pillar-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--muted);
+    }
+
+    .pill.hit {
+      color: #ffa198;
+      border-color: rgba(248, 81, 73, 0.4);
+      background: rgba(248, 81, 73, 0.08);
+    }
+
+    .pill.ok {
+      color: #7ee787;
+      border-color: rgba(63, 185, 80, 0.35);
+      background: rgba(63, 185, 80, 0.08);
+    }
+
+    /* Detail inspector */
+    .detail-panel {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .detail-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .detail-box h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .detail-box p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #c9d1d9;
+    }
+
+    .evidence-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+    }
+
+    .evidence-list li {
+      margin-bottom: 6px;
+    }
+
+    .cite {
+      color: var(--blue);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    footer {
+      margin-top: 28px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .bar-pct {
+        text-align: left;
+      }
+      .window-pill {
+        width: 100%;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="case-tag">Case LGU-001 · Suspect Likelihood Dossier</span>
+        <h1>Who Stole the Golden Gemini Trophy?</h1>
+        <p class="subtitle">
+          CS Block Lab 3, Lahore Garrison University · Missing between Thursday 26 Nov 2026, 17:31 and Friday 27 Nov 2026, 08:44
+        </p>
+      </div>
+      <div class="window-pill">
+        <div class="label">Exact Lab 3 Removal Window</div>
+        <div class="value">Thu 26 Nov · 19:42 – 19:58</div>
+      </div>
+    </header>
+
+    <div class="section-title">Estimated Chance of Taking the Trophy (Evidence-Weighted)</div>
+    <section class="chart-card" id="chartContainer" aria-label="Suspect theft likelihood chart"></section>
+
+    <div class="section-title">Suspects &amp; Persons of Interest (Click a Card for Full Breakdown)</div>
+    <div class="controls" role="group" aria-label="Filter suspects">
+      <button class="filter-btn active" data-filter="all">All (5)</button>
+      <button class="filter-btn" data-filter="implicated">Implicated (1)</button>
+      <button class="filter-btn" data-filter="cleared">Cleared Suspects (3)</button>
+      <button class="filter-btn" data-filter="witness">Reporting Witness (1)</button>
+    </div>
+
+    <section class="grid" id="cardsGrid"></section>
+
+    <section class="detail-panel" id="detailPanel" aria-live="polite"></section>
+
+    <footer>
+      All facts, timestamps, and percentages are grounded strictly in <code>workspace/case-files/</code>
+      (<code>00-case-brief.md</code>, <code>statements/*</code>, and <code>evidence/*</code>). Note: 5% residual uncertainty reflects uninspected RAW image pixels, unverified reception CCTV, and Dr. Ayesha's uncontacted call confirmation.
+    </footer>
+  </div>
+
+  <script>
+    const SUSPECTS = [
+      {
+        id: "zara",
+        name: "Zara",
+        role: "Event Photographer · Card: None (used V-07)",
+        category: "implicated",
+        statusLabel: "Implicated",
+        statusClass: "implicated",
+        theftChance: 95,
+        statusConfidence: 95,
+        barColor: "#f85149",
+        summary: "Entered Lab 3 at 19:42–19:58 using Hamza's borrowed card V-07, left C2 with a visibly bulging tripod bag, exited campus at 20:04, and contradicted her roof alibi with her own camera EXIF.",
+        pillars: [
+          { label: "Opportunity: On campus 19:42–19:58", hit: true },
+          { label: "Means: Borrowed V-07 + Tripod Bag", hit: true },
+          { label: "Motive: Refused home shoot", hit: true },
+          { label: "3 Major Contradictions", hit: true }
+        ],
+        opportunity: "Remained on campus until 20:04 (gate-log.csv, row 4). Camera EXIF records three indoor flash photos (IMG_4471–4479) at 19:46, 19:50, and 19:56—strictly inside the 19:42–19:58 Lab 3 V-07 entry.",
+        means: "Asked Hamza for a favour at 17:44 (group-chat.txt, lines 9–10) and obtained V-07 (hamza.md, line 5). C2 shows a hooded person with camera strap and flat tripod bag entering at 19:41 and leaving at 19:59 carrying a bulging bag with both hands.",
+        motive: "On 25 Nov at 14:12–14:21, Zara stated organisers refused her request to take the trophy to her home studio, called lab lighting 'terrible', and said 'That thing would make my whole portfolio.' At 21:20 on 26 Nov, after home studio shots (21:08, 21:18), she boasted: 'Just got the portfolio shot of my LIFE.'",
+        alibiCheck: "Claimed shooting golden hour on the CS roof 19:00–20:00 (zara.md, line 5). Physically impossible: sunset was 17:01, R1 shows she exited the roof at 17:16 and the door stayed closed, and her roof photos ended at 17:14.",
+        records: [
+          { text: "Motive messages & 17:44 favour request + 21:20 portfolio boast", cite: "evidence/group-chat.txt, lines 3–6, 9–10, 12" },
+          { text: "Card V-07 ENTRY 19:42 & EXIT 19:58 at Lab 3", cite: "evidence/lab3-access-log.csv, rows 4–5" },
+          { text: "Sunset 17:01; roof R1 exit 17:16; C2 flat-to-bulging tripod bag 19:41–19:59", cite: "evidence/cctv-notes.md, lines 3, 7–8, 10–11" },
+          { text: "Roof EXIF 16:38–17:14; indoor EXIF 19:46–19:56; Johar Town home EXIF 21:08–21:18", cite: "evidence/zara-photo-metadata.csv, rows 2–10" },
+          { text: "Campus gate OUT 20:04 with large tripod bag; IN 08:05 Fri (camera bag only)", cite: "evidence/gate-log.csv, rows 4, 6" }
+        ]
+      },
+      {
+        id: "hamza",
+        name: "Hamza",
+        role: "Event Volunteer · Card: V-07",
+        category: "cleared",
+        statusLabel: "Cleared (of Theft)",
+        statusClass: "cleared",
+        theftChance: 3,
+        statusConfidence: 95,
+        barColor: "#3fb950",
+        summary: "Card V-07 opened Lab 3 at 19:42, but Hamza had exited campus at 18:02 after Zara asked him for a favour at reception (17:44–17:45). Residual 3% reflects unrecorded reception handoff.",
+        pillars: [
+          { label: "Opportunity: Exited campus 18:02", hit: false },
+          { label: "Means: Issued V-07 (lent ~17:45)", hit: true },
+          { label: "Motive: None identified", hit: false },
+          { label: "0 Contradictions", hit: false }
+        ],
+        opportunity: "Gate log confirms Hamza exited campus at 18:02 carrying a backpack (gate-log.csv, row 2), 1 hour 40 minutes before the 19:42 Lab 3 entry. No re-entry is logged.",
+        means: "V-07 is registered to Hamza (card-registry.csv, row 4), but group chat timestamps at 17:44–17:45 corroborate his statement that Zara came to the reception desk and borrowed the card.",
+        motive: "Temporary event volunteer not affiliated with any competing team (00-case-brief.md, line 20; hamza.md, line 7). No known reason to take the trophy.",
+        alibiCheck: "17:45 reception desk -> 18:02 campus gate exit is physically consistent (17 minutes). Leaving campus with no return matches absence at 19:42.",
+        records: [
+          { text: "Gate OUT at 18:02 with backpack; no re-entry logged", cite: "evidence/gate-log.csv, row 2" },
+          { text: "Zara asked for favour 17:44; Hamza replied 'At the reception desk, come by' 17:45", cite: "evidence/group-chat.txt, lines 9–10" },
+          { text: "V-07 issued to Hamza, valid after hours", cite: "evidence/card-registry.csv, row 4" },
+          { text: "Card V-07 found in lost-and-found box Friday morning", cite: "statements/mr-tariq.md, line 7" }
+        ]
+      },
+      {
+        id: "bilal",
+        name: "Bilal",
+        role: "Team Lead, Team Orbit (2nd) · Card: None",
+        category: "cleared",
+        statusLabel: "Cleared",
+        statusClass: "cleared",
+        theftChance: 1,
+        statusConfidence: 95,
+        barColor: "#3fb950",
+        summary: "Annoyed at finishing 2nd and joked in chat at 17:05, but held no Lab 3 card, left campus at 18:10 with no bag, and never re-entered.",
+        pillars: [
+          { label: "Opportunity: Exited campus 18:10", hit: false },
+          { label: "Means: No Lab 3 card / no bag", hit: false },
+          { label: "Motive: 2nd-place frustration (joke)", hit: true },
+          { label: "0 Contradictions", hit: false }
+        ],
+        opportunity: "Gate log records Bilal exiting campus at 18:10 with no bag (gate-log.csv, row 3). No re-entry appears on gate logs or Lab 3 logs.",
+        means: "Had no Lab 3 access card (00-case-brief.md, line 18; card-registry.csv) and carried no bag when exiting campus.",
+        motive: "Posted at 17:05: 'We deserved that trophy more than Team Nova. Someone should liberate it lol' (group-chat.txt, line 7), which he states was a joke (bilal.md, line 4).",
+        alibiCheck: "Exiting at 18:10 gives 80 minutes to reach home before his stated 19:30–20:15 video call with Dr. Ayesha (mentioned in chat at 19:35). Call itself awaits Dr. Ayesha's confirmation.",
+        records: [
+          { text: "Gate OUT at 18:10 with no bag; matches ~6:10 pm claim", cite: "evidence/gate-log.csv, row 3; statements/bilal.md, line 5" },
+          { text: "17:05 chat message & 19:35 'On a call with Dr. Ayesha till 8ish' message", cite: "evidence/group-chat.txt, lines 7, 11" },
+          { text: "No card listed in registry or case brief", cite: "evidence/card-registry.csv, rows 2–5; 00-case-brief.md, line 18" }
+        ]
+      },
+      {
+        id: "sana",
+        name: "Sana",
+        role: "Student Lab Assistant · Card: S-02",
+        category: "cleared",
+        statusLabel: "Cleared",
+        statusClass: "cleared",
+        theftChance: 1,
+        statusConfidence: 98,
+        barColor: "#3fb950",
+        summary: "Entered Lab 3 at 21:15–21:17 using S-02, roughly 77 minutes after V-07. CCTV C2 confirms she carried only a small handbag and left holding a charger cable.",
+        pillars: [
+          { label: "Opportunity: Entered 21:15 (after theft)", hit: false },
+          { label: "Means: Card S-02 (no large bag)", hit: false },
+          { label: "Motive: None identified", hit: false },
+          { label: "0 Contradictions", hit: false }
+        ],
+        opportunity: "Entered Lab 3 for 2 minutes at 21:15–21:17 (lab3-access-log.csv, rows 6–7), after the trophy had already left during the 19:42–19:58 V-07 entry. Library time (~21:00) is unlogged.",
+        means: "Had after-hours access via S-02 (card-registry.csv, row 3), but carried only a small handbag and C2 confirms she exited holding only a charger cable (cctv-notes.md, lines 12–13).",
+        motive: "None identified. She assumed organisers had moved the trophy overnight (sana.md, line 6).",
+        alibiCheck: "21:14 C2 arrival -> 21:15–21:17 S-02 access -> 21:25 campus gate exit (8-minute walk) aligns cleanly across all logs.",
+        records: [
+          { text: "Card S-02 ENTRY 21:15 & EXIT 21:17 at Lab 3", cite: "evidence/lab3-access-log.csv, rows 6–7" },
+          { text: "C2 sees woman with small handbag enter 21:14 & leave 21:17 with charger cable only", cite: "evidence/cctv-notes.md, lines 12–13" },
+          { text: "Gate OUT 21:25 with small handbag", cite: "evidence/gate-log.csv, row 5" }
+        ]
+      },
+      {
+        id: "tariq",
+        name: "Mr. Tariq",
+        role: "Lab Attendant (Reporting Witness) · Card: A-01",
+        category: "witness",
+        statusLabel: "Reporting Witness · Cleared",
+        statusClass: "witness",
+        theftChance: 0,
+        statusConfidence: 99,
+        barColor: "#58a6ff",
+        summary: "Locked Lab 3 at 17:31–17:32, unlocked it Friday at 08:44, and reported the theft. Minor ~11-minute gap between his ~08:20 reception estimate and 08:31 gate arrival.",
+        pillars: [
+          { label: "Locked lab at 17:31–17:32", hit: false },
+          { label: "Unlocked lab at 08:44", hit: false },
+          { label: "Motive: None identified", hit: false },
+          { label: "1 Minor Time Discrepancy (~08:20 vs 08:31)", hit: true }
+        ],
+        opportunity: "Locked Lab 3 at 17:31 (verified on C2 at 17:32 checking the handle) and did not re-enter until 08:44 Friday (lab3-access-log.csv, rows 3, 8). Not the hooded photographer seen at 19:41–19:59.",
+        means: "Held master attendant card A-01 (card-registry.csv, row 2), but no A-01 entry occurred Thursday night.",
+        motive: "None; promptly reported the missing trophy to the group chat at 08:50 and formally at 08:45.",
+        alibiCheck: "Stated he viewed V-07 at reception around 08:20 Friday before going upstairs, whereas gate-log.csv (row 7) logs his campus arrival at 08:31—likely an imprecise time estimate before his 08:44 unlock.",
+        records: [
+          { text: "A-01 UNLOCK 16:02, LOCK 17:31 Thu, UNLOCK 08:44 Fri", cite: "evidence/lab3-access-log.csv, rows 2–3, 8" },
+          { text: "C2 shows Mr. Tariq leaving Lab 3 and checking handle at 17:32", cite: "evidence/cctv-notes.md, line 9" },
+          { text: "Gate IN 08:31 Fri with nothing carried (no Thu OUT logged)", cite: "evidence/gate-log.csv, row 7" },
+          { text: "Estimated ~08:20 reception check of V-07", cite: "statements/mr-tariq.md, line 7" }
+        ]
+      }
+    ];
+
+    let activeFilter = "all";
+    let selectedId = "zara";
+
+    const chartEl = document.getElementById("chartContainer");
+    const gridEl = document.getElementById("cardsGrid");
+    const detailEl = document.getElementById("detailPanel");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    function renderChart() {
+      chartEl.innerHTML = SUSPECTS.map(s => `
+        <div class="bar-row">
+          <div class="bar-name">
+            <span>${s.name}</span>
+            <span class="bar-role">${s.statusLabel}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${Math.max(s.theftChance, 1)}%; background: ${s.barColor};"></div>
+          </div>
+          <div class="bar-pct" style="color: ${s.barColor};">${s.theftChance}%</div>
+        </div>
+      `).join("");
+    }
+
+    function renderCards() {
+      const visible = SUSPECTS.filter(s => activeFilter === "all" || s.category === activeFilter);
+      if (!visible.some(s => s.id === selectedId) && visible.length > 0) {
+        selectedId = visible[0].id;
+      }
+
+      gridEl.innerHTML = visible.map(s => `
+        <article class="card ${s.category === "implicated" ? "implicated-card" : ""} ${s.id === selectedId ? "selected" : ""}"
+                 data-id="${s.id}" tabindex="0" role="button" aria-pressed="${s.id === selectedId}">
+          <div class="card-top">
+            <div>
+              <h3 class="suspect-name">${s.name}</h3>
+              <div class="suspect-role">${s.role}</div>
+            </div>
+            <span class="badge ${s.statusClass}">${s.statusLabel}</span>
+          </div>
+
+          <div class="metrics">
+            <div>
+              <div class="metric-label">Chance to Steal</div>
+              <div class="metric-val" style="color: ${s.barColor};">${s.theftChance}%</div>
+            </div>
+            <div>
+              <div class="metric-label">Status Confidence</div>
+              <div class="metric-val">${s.statusConfidence}%</div>
+            </div>
+          </div>
+
+          <p class="card-summary">${s.summary}</p>
+
+          <div class="pillar-pills">
+            ${s.pillars.map(p => `<span class="pill ${p.hit ? "hit" : "ok"}">${p.label}</span>`).join("")}
+          </div>
+        </article>
+      `).join("");
+
+      document.querySelectorAll(".card").forEach(card => {
+        const select = () => {
+          selectedId = card.dataset.id;
+          renderCards();
+          renderDetail();
+        };
+        card.addEventListener("click", select);
+        card.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            select();
+          }
+        });
+      });
+    }
+
+    function renderDetail() {
+      const s = SUSPECTS.find(item => item.id === selectedId) || SUSPECTS[0];
+      detailEl.innerHTML = `
+        <div class="detail-header">
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 21px;">${s.name} — Detailed Investigation Breakdown</h2>
+            <div style="color: var(--muted); font-size: 13.5px;">${s.role}</div>
+          </div>
+          <span class="badge ${s.statusClass}" style="font-size: 12px; padding: 6px 12px;">
+            ${s.statusLabel} · ${s.theftChance}% Theft Likelihood
+          </span>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-box">
+            <h4>Opportunity</h4>
+            <p>${s.opportunity}</p>
+          </div>
+          <div class="detail-box">
+            <h4>Means</h4>
+            <p>${s.means}</p>
+          </div>
+          <div class="detail-box">
+            <h4>Motive</h4>
+            <p>${s.motive}</p>
+          </div>
+          <div class="detail-box">
+            <h4>Alibi Feasibility Check</h4>
+            <p>${s.alibiCheck}</p>
+          </div>
+        </div>
+
+        <h4 style="margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);">
+          Key Cited Records &amp; Statements
+        </h4>
+        <ul class="evidence-list">
+          ${s.records.map(r => `<li>${r.text} <span class="cite">(${r.cite})</span></li>`).join("")}
+        </ul>
+      `;
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        filterButtons.forEach(b => b.classList.toggle("active", b === btn));
+        renderCards();
+        renderDetail();
+      });
+    });
+
+    renderChart();
+    renderCards();
+    renderDetail();
+  </script>
+</body>
+</html>
