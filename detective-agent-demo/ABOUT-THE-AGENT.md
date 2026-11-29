@@ -100,8 +100,3 @@ A detective agent is not a special product. It is an ordinary agent plus three
 habits: **plan first, cite your evidence, and say what you do not know.** The
 same recipe works for a bug in an app, a claim to fact-check, or a spreadsheet
 with numbers that do not add up.
-
----
-
-The answer to the case is in `solution-speaker-only.md`. The step-by-step build
-is in `README.md`.
